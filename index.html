@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Who Dis? Online</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <style>
+        body { background: #1a1a1a; color: white; font-family: sans-serif; text-align: center; }
+        .card { background: #333; border: 2px solid #555; padding: 20px; margin: 10px; display: inline-block; border-radius: 10px; cursor: pointer; transition: 0.3s; width: 150px; }
+        .card:hover { border-color: #008cff; background: #444; }
+        #inbox { font-size: 24px; color: #008cff; margin: 30px; font-weight: bold; }
+        .king-area { color: gold; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>Who Dis?</h1>
+
+    <div id="login">
+        <input type="text" id="username" placeholder="Tvoje meno">
+        <button onclick="join()">Pripojiť sa</button>
+    </div>
+
+    <div id="game-area" style="display:none;">
+        <p class="king-area" id="king-display"></p>
+        <div id="inbox">Čaká sa na začiatok...</div>
+        <div id="my-cards"></div>
+        <br>
+        <button onclick="startRound()">Nové kolo</button>
+    </div>
+
+    <script>
+        var socket = io();
+        var myName = "";
+
+        function join() {
+            myName = document.getElementById('username').value;
+            socket.emit('join_game', {username: myName});
+            document.getElementById('login').style.display = 'none';
+            document.getElementById('game-area').style.display = 'block';
+        }
+
+        function startRound() {
+            socket.emit('start_round');
+        }
+
+        socket.on('new_round', function(data) {
+            document.getElementById('king-display').innerText = "Kráľ: " + data.king;
+            document.getElementById('inbox').innerText = "INBOX: " + data.sprava;
+
+            let cardsDiv = document.getElementById('my-cards');
+            cardsDiv.innerHTML = "";
+
+            if (!data.is_king) {
+                data.hand.forEach(karta => {
+                    let div = document.createElement('div');
+                    div.className = 'card';
+                    div.innerText = karta;
+                    div.onclick = function() { alert("Zahral si: " + karta); };
+                    cardsDiv.appendChild(div);
+                });
+            } else {
+                cardsDiv.innerHTML = "<h3>Ty si kráľ! Čakaj na odpovede ostatných.</h3>";
+            }
+        });
+    </script>
+</body>
+</html>
